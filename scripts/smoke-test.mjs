@@ -1067,7 +1067,7 @@ async function main() {
   const calcPublished = await api(`/tracks/${calculus.id}`, { token: studentToken })
   const publishedQuizzes = calcPublished.data.relatedQuizzes
   const limitsQuiz = calcInstall.data.quizzes.find((quiz) => quiz.difficulty === 'easy')
-  for (const response of ['70', '7.00']) {
+  for (const [response, expected] of [['70', false], ['7.00', true], ['7.0.', true]]) {
     const attempt = await api('/attempts', {
       method: 'POST', token: studentToken, body: { quizId: limitsQuiz.id },
     })
@@ -1076,7 +1076,7 @@ async function main() {
       method: 'POST', token: studentToken, body: { questionId: continuity.id, response, msTaken: 1000 },
     })
     check(`continuity answer keeps decimal place value for ${response}`,
-      result.data.correct === (response === '7.00'))
+      result.data.correct === expected)
     await api(`/attempts/${attempt.data.attemptId}/finish`, { method: 'POST', token: studentToken })
   }
   for (const [index, unit] of calcUnits.entries()) {
