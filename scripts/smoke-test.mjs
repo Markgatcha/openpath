@@ -1067,7 +1067,12 @@ async function main() {
   const calcPublished = await api(`/tracks/${calculus.id}`, { token: studentToken })
   const publishedQuizzes = calcPublished.data.relatedQuizzes
   const limitsQuiz = calcInstall.data.quizzes.find((quiz) => quiz.difficulty === 'easy')
-  for (const [response, expected] of [['70', false], ['7.00', true], ['7.0.', true]]) {
+  for (const [response, expected] of [
+    ['70', false],
+    ['7.000,0', false],
+    ['7.00', true],
+    ['7.0.', true],
+  ]) {
     const attempt = await api('/attempts', {
       method: 'POST', token: studentToken, body: { quizId: limitsQuiz.id },
     })

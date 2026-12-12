@@ -1,17 +1,18 @@
 /** Compare decimals as strings so long answers never lose digits to floating-point rounding. */
 export function normalizeFill(value: string): string {
-  // Remove prose punctuation first, preserving decimal points in "7.0." and "3.5 cm".
-  const text = value
-    .toLowerCase()
-    .replace(/\.(?!\d)|[,!?;:'"]/g, '')
-    .trim()
-    .replace(/\s+/g, ' ')
-
-  const decimal = /^([+−-]?)(\d*)(?:\.(\d+))?$/.exec(text)
-  if (!decimal || (!decimal[2] && !decimal[3])) return text
+  const text = value.trim().toLowerCase().replace(/\s+/g, ' ')
+  // Strip sentence punctuation only at the edges before interpreting a number.
+  const token = text.replace(/^[!?;:'"]+|[.,!?;:'"]+$/g, '').trim()
+  const decimal = /^([+−-]?)(\d{1,3}(?:,\d{3})+|\d*)(?:\.(\d+))?$/.exec(token)
+  if (!decimal || (!decimal[2] && !decimal[3])) {
+    // Preserve ambiguous separators in numeric responses such as "7.000,0".
+    if (/\d/.test(token) && /^[+−\d.,!?;:'"\s-]+$/.test(token)) return token
+    return text.replace(/\.(?!\d)|[,!?;:'"]/g, '')
+  }
 
   const [, sign, integer, fraction = ''] = decimal
+  const whole = integer.replace(/,/g, '') || '0'
   const digits = fraction.replace(/0+$/, '')
   const prefix = sign === '-' || sign === '−' ? '-' : ''
-  return prefix + (integer || '0') + (digits ? '.' + digits : '')
+  return prefix + whole + (digits ? '.' + digits : '')
 }
