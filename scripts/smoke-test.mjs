@@ -861,7 +861,8 @@ async function main() {
     token: teacherToken,
     body: { title: 'Homework Target', subject: 'Math', difficulty: 'easy' },
   })
-  await api(`/quizzes/${homeworkQuiz.data.quiz.id}/questions`, {
+  const hwQuizId = homeworkQuiz.data.quiz.id
+  const addHomeworkQuestion = () => api(`/quizzes/${hwQuizId}/questions`, {
     method: 'POST',
     token: teacherToken,
     body: {
@@ -872,11 +873,11 @@ async function main() {
       points: 10,
     },
   })
-  await api(`/quizzes/${homeworkQuiz.data.quiz.id}/publish`, {
+  await addHomeworkQuestion()
+  await api(`/quizzes/${hwQuizId}/publish`, {
     method: 'POST',
     token: teacherToken,
   })
-  const hwQuizId = homeworkQuiz.data.quiz.id
 
   const assignment = await api('/assignments', {
     method: 'POST',
@@ -916,11 +917,34 @@ async function main() {
     body: { quizId: hwQuizId },
   })
   check('student can start the assignment', cappedStart.status === 201)
+  // A teacher can remove the only question while a student has the quiz open.
+  await api(`/quizzes/${hwQuizId}/questions/${cappedStart.data.questions[0].id}`, {
+    method: 'DELETE',
+    token: teacherToken,
+  })
+  const emptyFinish = await api(`/attempts/${cappedStart.data.attemptId}/finish`, {
+    method: 'POST',
+    token: studentToken,
+  })
+  check('empty quiz cannot consume the only attempt', emptyFinish.status === 400)
+  const emptyStart = await api('/attempts', {
+    method: 'POST',
+    token: studentToken,
+    body: { quizId: hwQuizId },
+  })
+  check('empty quiz cannot be started or resumed', emptyStart.status === 400)
+  await addHomeworkQuestion()
+  const repaired = await api('/attempts', {
+    method: 'POST',
+    token: studentToken,
+    body: { quizId: hwQuizId },
+  })
+  check('repaired quiz resumes the same attempt', repaired.data.attemptId === cappedStart.data.attemptId)
   await api(`/attempts/${cappedStart.data.attemptId}/answer`, {
     method: 'POST',
     token: studentToken,
     body: {
-      questionId: cappedStart.data.questions[0].id,
+      questionId: repaired.data.questions[0].id,
       response: 1,
       msTaken: 1200,
     },

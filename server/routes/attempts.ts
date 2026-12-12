@@ -51,6 +51,12 @@ function questionsFor(quizId: string): QuestionRow[] {
     .all(quizId) as QuestionRow[]
 }
 
+function requireQuestions(questions: QuestionRow[]) {
+  if (questions.length === 0) {
+    throw badRequest('This quiz has no questions. Ask your teacher to add one before continuing.')
+  }
+}
+
 function freshAttemptRow(id: string): AttemptRow {
   return db.prepare('SELECT * FROM attempts WHERE id = ?').get(id) as AttemptRow
 }
@@ -161,6 +167,9 @@ export const attemptRoutes: FastifyPluginAsync = async (app) => {
     const rules = checkAssignmentRules(student.id, quiz.id)
     if (!rules.ok) throw forbidden(rules.message!)
 
+    const rows = questionsFor(quiz.id)
+    requireQuestions(rows)
+
     const existing = db
       .prepare(
         `SELECT * FROM attempts
@@ -194,7 +203,7 @@ export const attemptRoutes: FastifyPluginAsync = async (app) => {
     // Parameterized figure questions get per-attempt numbers here; a
     // resumed attempt reuses the variants it was started with.
     const variants = ensureAttemptVariants(attempt)
-    const questions: StudentQuestionDTO[] = questionsFor(quiz.id).map((row) =>
+    const questions: StudentQuestionDTO[] = rows.map((row) =>
       toStudentQuestionDTO(row, variants[row.id]?.givens),
     )
     const savedAnswers = existing
@@ -316,6 +325,8 @@ export const attemptRoutes: FastifyPluginAsync = async (app) => {
       } satisfies AttemptFinishDTO
     }
 
+    // The teacher may have removed the last question since this attempt started.
+    requireQuestions(questions)
     const answers = db
       .prepare(
         'SELECT * FROM attempt_answers WHERE attempt_id = ? ORDER BY created_at',
