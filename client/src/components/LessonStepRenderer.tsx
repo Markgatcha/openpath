@@ -1409,15 +1409,7 @@ function SynthesisView({
   justEnrolledCount?: number | null
   savingProgress?: boolean
 }) {
-  const pairedQuiz = useMemo(() => {
-    if (relatedQuizzes && relatedQuizzes.length > 0) {
-      const idx = step.nextQuizIndex ?? 0
-      return relatedQuizzes[idx] ?? relatedQuizzes[0]
-    }
-    return null
-  }, [relatedQuizzes, step.nextQuizIndex])
-
-  const targetQuizId = pairedQuiz?.id ?? linkedQuizId
+  const pairedQuiz = relatedQuizzes?.find((quiz) => quiz.id === linkedQuizId)
   const arcadeInfo = step.arcadeLaunch ? ARCADE_META[step.arcadeLaunch.mode] : null
   const arcadePack = step.arcadeLaunch?.packId ?? packId
   const totalEnrolled = Math.max(enrolledFlashcardCount, justEnrolledCount ?? 0)
@@ -1478,9 +1470,9 @@ function SynthesisView({
 
       {/* 1-click launchers */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {targetQuizId && (
+        {linkedQuizId && (
           <Link
-            to={`/student/play/${targetQuizId}`}
+            to={`/student/play/${linkedQuizId}`}
             className="card card-hover flex flex-col justify-between gap-3 border-brand-500/30 bg-brand-500/5 p-4"
           >
             <div className="flex items-center justify-between">

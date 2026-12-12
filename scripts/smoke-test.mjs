@@ -1042,6 +1042,42 @@ async function main() {
   })
   check('duplicate install is refused', reinstall.status === 400, `status=${reinstall.status}`)
 
+  const calculus = packs.data.packs.find((pack) => pack.id === 'multivariable-calculus-3d')
+  const calcTrack = await api('/tracks/multivariable-calculus-3d', { token: studentToken })
+  const calcUnits = calcTrack.data.track?.units ?? []
+  check(
+    'calculus progresses through three units with eight questions per capstone',
+    calculus?.lessonCount === 9 && calcUnits.length === 3 &&
+      calcUnits.every((unit, index) => {
+        const quiz = calculus.quizzes[index]
+        return unit.lessons.length === 3 && unit.capstoneQuizIndex === index &&
+          quiz?.questionCount === 8 && quiz.lessonId === unit.lessons.at(-1).id
+      }),
+  )
+
+  // Leave the middle tier out. The published list can also contain previous installs.
+  const calcInstall = await api('/packs/install', {
+    method: 'POST',
+    token: teacherToken,
+    body: { packId: calculus.id, difficulties: ['easy', 'hard'], confirmDuplicates: true },
+  })
+  for (const quiz of calcInstall.data.quizzes) {
+    await api(`/quizzes/${quiz.id}/publish`, { method: 'POST', token: teacherToken })
+  }
+  const calcPublished = await api(`/tracks/${calculus.id}`, { token: studentToken })
+  const publishedQuizzes = calcPublished.data.relatedQuizzes
+  for (const [index, unit] of calcUnits.entries()) {
+    const lesson = await api(`/lessons/${unit.lessons.at(-1).id}`, { token: studentToken })
+    const target = calculus.quizzes[index]
+    const linked = publishedQuizzes.find((quiz) => quiz.id === lesson.data.linkedQuizId)
+    const available = publishedQuizzes.some((quiz) => quiz.title === target.title)
+    check(
+      `calculus unit ${index + 1} links only to its published capstone`,
+      lesson.data.lesson.steps.at(-1).nextQuizIndex === index &&
+        (available ? linked?.title === target.title : index === 1 && lesson.data.linkedQuizId === null),
+    )
+  }
+
   // ── Import / export ─────────────────────────────────────────
   console.log('\nImport / export flow:')
   const qti = `<?xml version="1.0" encoding="UTF-8"?>

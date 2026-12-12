@@ -2,7 +2,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import { db } from '../db'
 import { requireAuth } from '../lib/auth'
 import { notFound, parse } from '../lib/http'
-import { CONTENT_PACKS, type ContentPack } from '../../shared/packs'
+import { CONTENT_PACKS, findPack, type ContentPack } from '../../shared/packs'
 import {
   MASTERY_LEVELS,
   type CurriculumTrack,
@@ -488,6 +488,61 @@ function findLessonLocation(lessonId: string): {
   return null
 }
 
+function publishedPackQuizzes(packId: string, userId: string) {
+  return db
+    .prepare(
+      `SELECT q.id, q.title, q.difficulty, q.lesson_id,
+              (SELECT COUNT(*) FROM questions WHERE quiz_id = q.id) AS question_count
+       FROM quizzes q
+       WHERE q.published = 1 AND q.pack_id = ?
+         AND (q.classroom_id IS NULL OR q.teacher_id = ? OR q.classroom_id IN (
+           SELECT classroom_id FROM classroom_members WHERE student_id = ?
+         ))
+       ORDER BY CASE q.difficulty WHEN 'easy' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END,
+                q.title, q.classroom_id IS NULL, q.updated_at DESC, q.rowid DESC`,
+    )
+    .all(packId, userId, userId) as {
+      id: string
+      title: string
+      difficulty: Difficulty
+      lesson_id: string | null
+      question_count: number
+    }[]
+}
+
+function pairedQuizForLesson(track: CurriculumTrack, lesson: PackLesson, userId: string) {
+  const published = publishedPackQuizzes(track.packId, userId)
+  const synthesis = lesson.steps.find((step) => step.kind === 'synthesis')
+  const index = synthesis?.nextQuizIndex
+  if (index === undefined) {
+    return published.find((quiz) => quiz.lesson_id === lesson.id) ?? published[0]
+  }
+
+  // The index belongs to the full catalog. Teachers can publish any subset or multiple copies.
+  const quizzes = findPack(track.packId)?.quizzes ?? []
+  const target = quizzes[index]
+  if (!target) return undefined
+  const byTitle = published.find((quiz) => quiz.title === target.title)
+  if (byTitle) return byTitle
+
+  // Renamed copies retain their lesson link. Older packs can share that link across tiers.
+  const renamed = published.filter((row) => !quizzes.some((quiz) => quiz.title === row.title))
+  if (target.lessonId) {
+    const uniqueLink = quizzes.filter((quiz) => quiz.lessonId === target.lessonId).length === 1
+    const byLesson = renamed.find(
+      (row) => row.lesson_id === target.lessonId && (uniqueLink || row.difficulty === target.difficulty),
+    )
+    if (byLesson) return byLesson
+  }
+  if (quizzes.filter((quiz) => quiz.difficulty === target.difficulty).length === 1) {
+    return renamed.find((row) =>
+      row.difficulty === target.difficulty &&
+      (!row.lesson_id || !quizzes.some((quiz) => quiz.lessonId === row.lesson_id)),
+    )
+  }
+  return undefined
+}
+
 function lessonHasChallenge(lesson: PackLesson): boolean {
   if (
     lesson.visual &&
@@ -584,21 +639,7 @@ export const trackRoutes: FastifyPluginAsync = async (app) => {
     const progressMap = progressMapForUser(user.id)
     const trackDTO = buildTrackDTO(track, progressMap)
 
-    const quizRows = db
-      .prepare(
-        `SELECT q.id, q.title, q.difficulty, COUNT(qs.id) as question_count
-         FROM quizzes q
-         LEFT JOIN questions qs ON qs.quiz_id = q.id
-         WHERE q.published = 1 AND q.pack_id = ?
-         GROUP BY q.id
-         ORDER BY CASE q.difficulty WHEN 'easy' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END, q.title ASC`,
-      )
-      .all(track.packId) as {
-      id: string
-      title: string
-      difficulty: Difficulty
-      question_count: number
-    }[]
+    const quizRows = publishedPackQuizzes(track.packId, user.id)
 
     return {
       track: trackDTO,
@@ -644,15 +685,7 @@ export const lessonRoutes: FastifyPluginAsync = async (app) => {
         ? flatLessons[flatIndex + 1].id
         : null
 
-    const linkedQuiz =
-      (db
-        .prepare(
-          `SELECT id FROM quizzes
-           WHERE published = 1 AND (lesson_id = ? OR pack_id = ?)
-           ORDER BY (lesson_id = ?) DESC, CASE difficulty WHEN 'easy' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END
-           LIMIT 1`,
-        )
-        .get(lesson.id, track.packId, lesson.id) as { id: string } | undefined) ?? null
+    const linkedQuiz = pairedQuizForLesson(track, lesson, user.id)
 
     const enrolledFlashcardCount = (
       db
