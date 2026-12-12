@@ -28,6 +28,7 @@ import { ModelEmbed, readoutRecord, type Readout } from '@/components/models/Mod
 import { Button, Card, Chip } from '@/components/ui'
 import { isTypingTarget, usePrefersReducedMotion } from '@/lib/a11y'
 import { cn } from '@/lib/utils'
+import { normalizeFill } from '@shared/fill'
 import {
   buildFigureGeometry,
   computeAnswer,
@@ -361,14 +362,6 @@ function LessonVisualPanel({
 }
 
 // ── Question grading & misconception lookup helpers ────────────
-function normalizeFill(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .replace(/[.,!?;:'"]/g, '')
-}
-
 function deterministicShuffleOrder(
   options: string[],
   correct: number[],

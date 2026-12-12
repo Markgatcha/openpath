@@ -1066,6 +1066,19 @@ async function main() {
   }
   const calcPublished = await api(`/tracks/${calculus.id}`, { token: studentToken })
   const publishedQuizzes = calcPublished.data.relatedQuizzes
+  const limitsQuiz = calcInstall.data.quizzes.find((quiz) => quiz.difficulty === 'easy')
+  for (const response of ['70', '7.00']) {
+    const attempt = await api('/attempts', {
+      method: 'POST', token: studentToken, body: { quizId: limitsQuiz.id },
+    })
+    const continuity = attempt.data.questions.find((question) => question.prompt.includes('3x + 1'))
+    const result = await api(`/attempts/${attempt.data.attemptId}/answer`, {
+      method: 'POST', token: studentToken, body: { questionId: continuity.id, response, msTaken: 1000 },
+    })
+    check(`continuity answer keeps decimal place value for ${response}`,
+      result.data.correct === (response === '7.00'))
+    await api(`/attempts/${attempt.data.attemptId}/finish`, { method: 'POST', token: studentToken })
+  }
   for (const [index, unit] of calcUnits.entries()) {
     const lesson = await api(`/lessons/${unit.lessons.at(-1).id}`, { token: studentToken })
     const target = calculus.quizzes[index]
