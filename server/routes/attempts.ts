@@ -197,11 +197,16 @@ export const attemptRoutes: FastifyPluginAsync = async (app) => {
     const questions: StudentQuestionDTO[] = questionsFor(quiz.id).map((row) =>
       toStudentQuestionDTO(row, variants[row.id]?.givens),
     )
+    const savedAnswers = existing
+      ? db.prepare('SELECT question_id FROM attempt_answers WHERE attempt_id = ?')
+          .all(attempt.id) as { question_id: string }[]
+      : []
 
     return reply.status(existing ? 200 : 201).send({
       attemptId: attempt.id,
       quiz: quizDTO(quiz, student.id),
       questions,
+      answeredQuestionIds: savedAnswers.map((answer) => answer.question_id),
       resumed: Boolean(existing),
     })
   })

@@ -82,13 +82,17 @@ export function QuizPlayer() {
       try {
         const result = await api.attempts.start({ quizId })
         setAttemptId(result.attemptId)
-        setQuestions(result.questions)
+        // Saved responses are final. Keep unanswered questions in their original order.
+        const answered = new Set(result.answeredQuestionIds)
+        const remaining = result.questions.filter((item) => !answered.has(item.id))
+        const completed = result.questions.filter((item) => answered.has(item.id))
+        setQuestions([...completed, ...remaining])
+        setIndex(completed.length)
         setQuizTitle(result.quiz.title)
         setTimeLimitSec(result.quiz.timeLimitSec)
         if (result.quiz.timeLimitSec) {
           setSecondsLeft(result.quiz.timeLimitSec)
         }
-        setIndex(0)
         setPhase('answering')
         setCombo(0)
         setLastResult(null)
@@ -150,15 +154,17 @@ export function QuizPlayer() {
         })
         setLastResult({
           correct: result.correct,
-          explanation: result.explanation ?? '',
+          explanation: result.alreadyAnswered
+            ? 'This question was already answered. This is the grade for your first answer.'
+            : result.explanation ?? '',
           points: question.points,
           combo: result.combo ?? 0,
           correctAnswer: result.correctAnswer,
-          confidence,
+          confidence: result.alreadyAnswered ? null : confidence,
         })
         setCombo(result.combo ?? 0)
         setPhase('feedback')
-        if (result.correct) {
+        if (result.correct && !result.alreadyAnswered) {
           floatSeq.current += 1
           setXpFloat({ id: floatSeq.current, points: Math.round(question.points * 1.5) })
         }
@@ -230,7 +236,17 @@ export function QuizPlayer() {
     )
   }
 
-  if (!question) return null
+  if (!question) {
+    return (
+      <Card className="mx-auto max-w-md p-8 text-center">
+        <h1 className="font-display text-lg font-bold">{quizTitle}</h1>
+        <p className="mt-2">All answers are saved.</p>
+        <Button className="mt-5" disabled={phase === 'finishing'} onClick={() => void finish()}>
+          {phase === 'finishing' ? 'Scoring your run…' : 'Finish run'}
+        </Button>
+      </Card>
+    )
+  }
 
   const isLast = index + 1 >= questions.length
 

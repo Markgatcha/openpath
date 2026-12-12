@@ -478,6 +478,11 @@ async function main() {
   })
   check('resume reuses the same attempt', resumed.data.resumed === true)
   check(
+    'resume identifies only questions with a saved answer',
+    resumed.data.answeredQuestionIds.length === 1 &&
+      resumed.data.answeredQuestionIds[0] === variedQuestionId,
+  )
+  check(
     'resumed attempt keeps its variant',
     rangedLabels(resumed.data.questions).join(' ') === resumeLabels,
   )
