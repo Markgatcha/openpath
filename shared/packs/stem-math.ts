@@ -1840,9 +1840,13 @@ const CALC_TRACK: CurriculumTrack = {
                 'Displacement increases at an increasing rate',
               ],
               correctPredictionIndex: 1,
-              visual: { kind: 'model-2d', modelId: 'derivative-integral-ftc-2d' },
+              visual: {
+                kind: 'model-2d',
+                modelId: 'derivative-integral-ftc-2d',
+                initialParams: { fnKind: 2, aBound: 0, xCursor: 0 },
+              },
               observeInstruction:
-                'Choose Gaussian Bell and move Cursor x from 0 to 2. Watch the positive height in the top plot shrink as the bottom accumulation curve rises and flattens.',
+                'With Gaussian Bell and Lower bound a set to 0, move Cursor x from 0 to 2. Watch the positive height in the top plot shrink as the bottom accumulation curve rises and flattens.',
               explainPrompt: 'What feature of f(x) controls whether A(x) is concave up vs concave down?',
               explainOptions: [
                 'The sign of the slope f′(x)',
