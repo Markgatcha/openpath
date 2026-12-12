@@ -478,6 +478,11 @@ async function main() {
   })
   check('resume reuses the same attempt', resumed.data.resumed === true)
   check(
+    'resume identifies only questions with a saved answer',
+    resumed.data.answeredQuestionIds.length === 1 &&
+      resumed.data.answeredQuestionIds[0] === variedQuestionId,
+  )
+  check(
     'resumed attempt keeps its variant',
     rangedLabels(resumed.data.questions).join(' ') === resumeLabels,
   )
@@ -856,7 +861,8 @@ async function main() {
     token: teacherToken,
     body: { title: 'Homework Target', subject: 'Math', difficulty: 'easy' },
   })
-  await api(`/quizzes/${homeworkQuiz.data.quiz.id}/questions`, {
+  const hwQuizId = homeworkQuiz.data.quiz.id
+  const addHomeworkQuestion = () => api(`/quizzes/${hwQuizId}/questions`, {
     method: 'POST',
     token: teacherToken,
     body: {
@@ -867,11 +873,11 @@ async function main() {
       points: 10,
     },
   })
-  await api(`/quizzes/${homeworkQuiz.data.quiz.id}/publish`, {
+  await addHomeworkQuestion()
+  await api(`/quizzes/${hwQuizId}/publish`, {
     method: 'POST',
     token: teacherToken,
   })
-  const hwQuizId = homeworkQuiz.data.quiz.id
 
   const assignment = await api('/assignments', {
     method: 'POST',
@@ -911,11 +917,34 @@ async function main() {
     body: { quizId: hwQuizId },
   })
   check('student can start the assignment', cappedStart.status === 201)
+  // A teacher can remove the only question while a student has the quiz open.
+  await api(`/quizzes/${hwQuizId}/questions/${cappedStart.data.questions[0].id}`, {
+    method: 'DELETE',
+    token: teacherToken,
+  })
+  const emptyFinish = await api(`/attempts/${cappedStart.data.attemptId}/finish`, {
+    method: 'POST',
+    token: studentToken,
+  })
+  check('empty quiz cannot consume the only attempt', emptyFinish.status === 400)
+  const emptyStart = await api('/attempts', {
+    method: 'POST',
+    token: studentToken,
+    body: { quizId: hwQuizId },
+  })
+  check('empty quiz cannot be started or resumed', emptyStart.status === 400)
+  await addHomeworkQuestion()
+  const repaired = await api('/attempts', {
+    method: 'POST',
+    token: studentToken,
+    body: { quizId: hwQuizId },
+  })
+  check('repaired quiz resumes the same attempt', repaired.data.attemptId === cappedStart.data.attemptId)
   await api(`/attempts/${cappedStart.data.attemptId}/answer`, {
     method: 'POST',
     token: studentToken,
     body: {
-      questionId: cappedStart.data.questions[0].id,
+      questionId: repaired.data.questions[0].id,
       response: 1,
       msTaken: 1200,
     },
@@ -1041,6 +1070,60 @@ async function main() {
     body: { packId: 'geometry-figures' },
   })
   check('duplicate install is refused', reinstall.status === 400, `status=${reinstall.status}`)
+
+  const calculus = packs.data.packs.find((pack) => pack.id === 'multivariable-calculus-3d')
+  const calcTrack = await api('/tracks/multivariable-calculus-3d', { token: studentToken })
+  const calcUnits = calcTrack.data.track?.units ?? []
+  check(
+    'calculus progresses through three units with eight questions per capstone',
+    calculus?.lessonCount === 9 && calcUnits.length === 3 &&
+      calcUnits.every((unit, index) => {
+        const quiz = calculus.quizzes[index]
+        return unit.lessons.length === 3 && unit.capstoneQuizIndex === index &&
+          quiz?.questionCount === 8 && quiz.lessonId === unit.lessons.at(-1).id
+      }),
+  )
+
+  // Leave the middle tier out. The published list can also contain previous installs.
+  const calcInstall = await api('/packs/install', {
+    method: 'POST',
+    token: teacherToken,
+    body: { packId: calculus.id, difficulties: ['easy', 'hard'], confirmDuplicates: true },
+  })
+  for (const quiz of calcInstall.data.quizzes) {
+    await api(`/quizzes/${quiz.id}/publish`, { method: 'POST', token: teacherToken })
+  }
+  const calcPublished = await api(`/tracks/${calculus.id}`, { token: studentToken })
+  const publishedQuizzes = calcPublished.data.relatedQuizzes
+  const limitsQuiz = calcInstall.data.quizzes.find((quiz) => quiz.difficulty === 'easy')
+  for (const [response, expected] of [
+    ['70', false],
+    ['7.000,0', false],
+    ['7.00', true],
+    ['7.0.', true],
+  ]) {
+    const attempt = await api('/attempts', {
+      method: 'POST', token: studentToken, body: { quizId: limitsQuiz.id },
+    })
+    const continuity = attempt.data.questions.find((question) => question.prompt.includes('3x + 1'))
+    const result = await api(`/attempts/${attempt.data.attemptId}/answer`, {
+      method: 'POST', token: studentToken, body: { questionId: continuity.id, response, msTaken: 1000 },
+    })
+    check(`continuity answer keeps decimal place value for ${response}`,
+      result.data.correct === expected)
+    await api(`/attempts/${attempt.data.attemptId}/finish`, { method: 'POST', token: studentToken })
+  }
+  for (const [index, unit] of calcUnits.entries()) {
+    const lesson = await api(`/lessons/${unit.lessons.at(-1).id}`, { token: studentToken })
+    const target = calculus.quizzes[index]
+    const linked = publishedQuizzes.find((quiz) => quiz.id === lesson.data.linkedQuizId)
+    const available = publishedQuizzes.some((quiz) => quiz.title === target.title)
+    check(
+      `calculus unit ${index + 1} links only to its published capstone`,
+      lesson.data.lesson.steps.at(-1).nextQuizIndex === index &&
+        (available ? linked?.title === target.title : index === 1 && lesson.data.linkedQuizId === null),
+    )
+  }
 
   // ── Import / export ─────────────────────────────────────────
   console.log('\nImport / export flow:')

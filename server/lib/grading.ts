@@ -6,15 +6,9 @@ import {
   type Rounding,
 } from '../../shared/figure'
 import type { QuestionRow } from '../../shared/types'
+import { normalizeFill } from '../../shared/fill'
 
-/** Loose text comparison for fill-in-the-blank answers. */
-export function normalizeText(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .replace(/[.,!?;:'"]/g, '')
-}
+export { normalizeFill as normalizeText }
 
 function parseJson<T>(raw: string): T {
   return JSON.parse(raw) as T
@@ -80,8 +74,8 @@ export function gradeAnswer(
           ? parseJson<string[]>(question.alternatives_json)
           : []),
       ]
-      const normalized = normalizeText(response)
-      return accepted.some((answer) => normalizeText(answer) === normalized)
+      const normalized = normalizeFill(response)
+      return accepted.some((answer) => normalizeFill(answer) === normalized)
     }
     case 'order': {
       if (

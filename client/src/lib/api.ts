@@ -234,6 +234,7 @@ export const api = {
         attemptId: string
         quiz: QuizDTO
         questions: StudentQuestionDTO[]
+        answeredQuestionIds: string[]
         resumed: boolean
       }>('/attempts', input),
     answer: (attemptId: string, input: AttemptAnswerInput) =>

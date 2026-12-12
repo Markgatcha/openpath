@@ -48,6 +48,7 @@ Great learning content is hard to make, and most platforms lock it — and your 
 - **Classrooms** — 6-character join codes, member rosters, per-class leaderboards, quiz assignment
 - **Assignments** — due dates, availability windows, and attempt caps with per-student completion rosters
 - **Content packs** — one click clones ready-made quiz sets (geometry figures, calculus gateway, intro psych) into your library as drafts
+- **Guided Calculus** — nine lessons move from limits to derivatives, related rates, optimization and volumes. Students explore slopes and accumulation in the Model Lab and review 21 flashcards. Publish the three eight-question quizzes from the Calculus pack to unlock each unit’s quiz link.
 - **Import / export** — QTI 2.1 import from your LMS, CSV export of attempts, full JSON backup/restore
 - **Analytics** — score distribution, per-question accuracy, toughest questions, and a full attempts table
 - **Classroom economy** — name your currency, set the points-per-coin rate, configure rewards at each level, and stock the shop students spend their coins in (including custom nameplate images)
