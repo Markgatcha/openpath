@@ -1,4 +1,5 @@
 import { STEM_MATH_PACKS } from './packs/stem-math'
+import { DISCOVERY_PACKS } from './packs/discovery'
 import { STEM_SCIENCE_PACKS } from './packs/stem-science'
 import { TIER1_STEM_PACKS } from './packs/tier1-math-science'
 import { TECH_BUSINESS_PACKS } from './packs/tech-business'
@@ -29,6 +30,7 @@ export const CONTENT_PACKS: ContentPack[] = [
   ...TECH_BUSINESS_PACKS,
   ...HUMANITIES_PACKS,
   ...TIER1_APPLIED_PACKS,
+  ...DISCOVERY_PACKS,
 ]
 
 export function findPack(id: string): ContentPack | undefined {

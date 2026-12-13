@@ -13,6 +13,8 @@ export interface SliderParam {
   label: string
   min: number
   max: number
+  /** A count can never exceed the corresponding total. */
+  maxFrom?: string
   step: number
   initial: number
   unit?: string
@@ -122,6 +124,11 @@ export function mergeInitialParams(
       base[def.id] = Math.max(0, Math.min(def.choices.length - 1, Math.round(raw)))
     } else {
       base[def.id] = Math.max(def.min, Math.min(def.max, raw))
+    }
+  }
+  for (const def of defs) {
+    if (def.kind === 'slider' && def.maxFrom) {
+      base[def.id] = Math.min(base[def.id], base[def.maxFrom])
     }
   }
   return base

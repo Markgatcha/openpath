@@ -1010,7 +1010,26 @@ async function main() {
   console.log('\nContent packs flow:')
   const packs = await api('/packs', { token: teacherToken })
   const geometryPack = packs.data.packs?.find((pack) => pack.id === 'geometry-figures')
-  check('pack registry serves 22 curriculum packs', packs.data.packs?.length === 22, `got=${packs.data.packs?.length}`)
+  check('pack registry serves at least 33 distinct curriculum packs', new Set(packs.data.packs?.map((pack) => pack.id)).size >= 33)
+  const discovery = [
+    ['fair-shares', 'Elementary', 'share-wheel'],
+    ['fraction-remix', 'Elementary', 'share-wheel'],
+    ['cube-builders', 'Elementary', 'cube-yard'],
+    ['pack-smart', 'MS', 'cube-yard'],
+    ['balance-lab', 'MS', 'balance-beam'],
+    ['wave-watch', 'MS', 'wave-string'],
+    ['shade-design', 'HS', 'sun-shadow'],
+    ['sun-survey', 'HS', 'sun-shadow'],
+    ['signal-studio', 'HS', 'wave-string'],
+    ['vector-trails', 'HS', 'vector-path'],
+    ['vector-work', 'College-Intro', 'vector-path'],
+  ]
+  check('discovery packs pair their grade bands and models with six-question quizzes',
+    discovery.every(([id, grade, model]) => {
+      const pack = packs.data.packs.find((item) => item.id === id)
+      return pack?.gradeBand === grade && pack.modelId === model && pack.quizzes[0]?.questionCount === 6
+    }),
+  )
   check('pack registry includes geometry-figures with 3D model link', Boolean(geometryPack?.modelId))
   check(
     'geometry pack advertises three tiered quizzes',
@@ -1445,10 +1464,23 @@ async function main() {
   console.log('\nGuided Lessons & Co-op Race flow:')
   const tracksRes = await api('/tracks', { token: studentToken })
   check(
-    'tracks endpoint serves 16 curriculum tracks',
-    tracksRes.status === 200 && tracksRes.data.tracks?.length === 16,
+    'tracks endpoint serves all packs with lessons',
+    tracksRes.status === 200 && tracksRes.data.tracks?.length === packs.data.packs.filter((pack) => pack.lessonCount > 0).length,
     `got=${tracksRes.data.tracks?.length}`,
   )
+  for (const [id, grade, model] of discovery) {
+    const track = tracksRes.data.tracks.find((item) => item.packId === id)
+    const lessons = track?.units.flatMap((unit) => unit.lessons) ?? []
+    const first = await api(`/lessons/${lessons[0]?.id}`, { token: studentToken })
+    const lab = first.data.lesson?.steps.find((step) => step.kind === 'predict-observe-explain')
+    check(`${id} serves three ordered investigations with a 3D goal`,
+      track?.gradeBand === grade && lessons.length === 3 &&
+      lessons.every((lesson, index) =>
+        lesson.visualKind === 'model-3d' && lesson.estimatedMinutes === 5 &&
+        lesson.prerequisiteLessonIds[0] === lessons[index - 1]?.id) &&
+      lab?.visual.modelId === model && lab.visual.targetChallenge?.assertions.length > 0,
+    )
+  }
   const firstLessonId = tracksRes.data.tracks?.[0]?.units?.[0]?.lessons?.[0]?.id
   const lessonRes = await api(`/lessons/${firstLessonId}`, { token: studentToken })
   check(

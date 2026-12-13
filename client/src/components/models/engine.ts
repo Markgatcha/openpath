@@ -100,6 +100,9 @@ export interface ModelDefinition {
   params: ParamDef[]
   /** Starting camera position. */
   camera: [number, number, number]
+  /** Parameter-only models can report results even without a graphics context. */
+  measure?: (params: Params) => Readout[]
+  staticScene?: boolean
   /** Optional Predict -> Manipulate -> Check learning challenges. */
   challenges?: ModelChallenge[]
   /** Optional title for the 2D HUD plot overlay. */
@@ -112,6 +115,7 @@ export type PresetScene = ModelDefinition
 /** Free every GPU resource reachable from `root`. */
 export function disposeObject(root: THREE.Object3D): void {
   root.traverse((object) => {
+    if (object instanceof THREE.InstancedMesh) object.dispose()
     const mesh = object as THREE.Mesh
     mesh.geometry?.dispose()
     const material = mesh.material as THREE.Material | THREE.Material[] | undefined
