@@ -46,6 +46,8 @@ export interface ContentPack {
   srsInterleave?: boolean
   gradeBand?: GradeBand
   prerequisitePackIds?: string[]
+  /** Short, unambiguous tile pairs for packs with a single short quiz. */
+  matchPairs?: [string, string][]
   /** Optional full curriculum track, unit list, or starter lessons attached to this pack. */
   track?: CurriculumTrack
   units?: TrackUnit[]

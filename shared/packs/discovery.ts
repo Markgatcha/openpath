@@ -33,6 +33,7 @@ interface Expedition {
   model: string
   icon: string
   investigations: Investigation[]
+  matchPairs: [string, string][]
 }
 
 interface Choice {
@@ -129,6 +130,7 @@ function buildPack(course: Expedition): ContentPack {
   const name = grade === 'College' ? `College · ${course.title}` : `Grade ${grade} · ${course.title}`
   return {
     id, name, subject, category, icon, modelId: model, gradeBand,
+    matchPairs: course.matchPairs,
     description: course.question, standards: standard, license: 'MIT',
     sourceAttribution: 'OpenPath original investigations (MIT)',
     track: {
@@ -153,6 +155,18 @@ const courses: Expedition[] = [
     question: 'How do you share a round snack fairly?',
     category: 'Math', subject: 'Fractions',
     standard: 'CCSS 3.NF.A.1, 3.NF.A.3', model: 'share-wheel', icon: '◕',
+    matchPairs: [
+      ['One of two equal parts', '1/2'],
+      ['Two of three', '2/3'],
+      ['Three of four', '3/4'],
+      ['One of six', '1/6'],
+      ['Five of eight', '5/8'],
+      ['All four pieces', '4/4'],
+      ['Two of eight', '2/8'],
+      ['Three of six', '3/6'],
+      ['One of three', '1/3'],
+      ['One of four', '1/4'],
+    ],
     investigations: [
       {
         id: 'fair-shares-one', title: 'One piece each',
@@ -212,6 +226,18 @@ const courses: Expedition[] = [
     question: 'Can you double the slices and keep the same share?',
     category: 'Math', subject: 'Fractions',
     standard: 'CCSS 4.NF.A.1–2, 4.NF.B.3', model: 'share-wheel', icon: '◑',
+    matchPairs: [
+      ['Half in eighths', '4/8'],
+      ['Two thirds in sixths', '4/6'],
+      ['One quarter in twelfths', '3/12'],
+      ['One whole in fifths', '5/5'],
+      ['2/8 + 3/8', '5/8'],
+      ['7/10 − 4/10', '3/10'],
+      ['3/6 − 2/6', '1/6'],
+      ['1/4 + 2/4', '3/4'],
+      ['4/5 − 2/5', '2/5'],
+      ['1/12 + 1/12', '2/12'],
+    ],
     investigations: [
       {
         id: 'fraction-remix-split', title: 'Cut every piece in two',
@@ -271,6 +297,18 @@ const courses: Expedition[] = [
     question: 'How many cubes are hiding inside a box?',
     category: 'Math', subject: 'Measurement',
     standard: 'CCSS 5.MD.C.3–5', model: 'cube-yard', icon: '▦',
+    matchPairs: [
+      ['2 × 2 × 2', '8 cubes'],
+      ['3 × 2 × 2', '12 cubes'],
+      ['4 × 4 × 1', '16 cubes'],
+      ['3 × 3 × 2', '18 cubes'],
+      ['3 × 4 × 2', '24 cubes'],
+      ['3 × 3 × 3', '27 cubes'],
+      ['5 × 3 × 2', '30 cubes'],
+      ['4 × 4 × 2', '32 cubes'],
+      ['6 × 3 × 2', '36 cubes'],
+      ['5 × 2 × 2', '20 cubes'],
+    ],
     investigations: [
       {
         id: 'cube-builders-floor', title: 'Cover the floor',
@@ -330,6 +368,18 @@ const courses: Expedition[] = [
     question: 'Which box uses the least wrapping for the same cargo?',
     category: 'Math', subject: 'Geometry',
     standard: 'CCSS 6.G.A.4', model: 'cube-yard', icon: '▣',
+    matchPairs: [
+      ['Area of cube, edge 2', '24 squares'],
+      ['Area of cube, edge 3', '54 squares'],
+      ['Area of cube, edge 4', '96 squares'],
+      ['Area of cube, edge 5', '150 squares'],
+      ['Area of 1 × 2 × 3 box', '22 squares'],
+      ['Area of 3 × 2 × 2 box', '32 squares'],
+      ['Area of 6 × 2 × 1 box', '40 squares'],
+      ['Area of 3 × 3 × 1 box', '30 squares'],
+      ['Area of 4 × 2 × 1 box', '28 squares'],
+      ['Area of 2 × 3 × 4 box', '52 squares'],
+    ],
     investigations: [
       {
         id: 'pack-smart-faces', title: 'Count the outside',
@@ -389,6 +439,18 @@ const courses: Expedition[] = [
     question: 'Can half the weight balance a bigger load?',
     category: 'Math', subject: 'Ratios',
     standard: 'CCSS 7.RP.A.2, 7.EE.B.4', model: 'balance-beam', icon: '⚖',
+    matchPairs: [
+      ['Weight 3 at 2', 'Score 6'],
+      ['Weight 4 at 2', 'Score 8'],
+      ['Weight 3 at 3', 'Score 9'],
+      ['Weight 5 at 2', 'Score 10'],
+      ['Weight 6 at 2', 'Score 12'],
+      ['Weight 5 at 3', 'Score 15'],
+      ['Weight 4 at 4', 'Score 16'],
+      ['Weight 6 at 3', 'Score 18'],
+      ['Weight 5 at 4', 'Score 20'],
+      ['Weight 6 at 4', 'Score 24'],
+    ],
     investigations: [
       {
         id: 'balance-lab-turn', title: 'Move the seat',
@@ -448,6 +510,18 @@ const courses: Expedition[] = [
     question: 'Can you send more energy without moving the peaks closer?',
     category: 'Science', subject: 'Waves',
     standard: 'NGSS MS-PS4-1', model: 'wave-string', icon: '∿',
+    matchPairs: [
+      ['Crest', 'Highest point'],
+      ['Trough', 'Lowest point'],
+      ['Wavelength', 'Spacing of neighbouring crests'],
+      ['Amplitude', 'Maximum distance from rest'],
+      ['Double amplitude at fixed frequency', '4 times the energy'],
+      ['Triple amplitude at fixed frequency', '9 times the energy'],
+      ['Half amplitude at fixed frequency', 'One quarter of the energy'],
+      ['Span of 8 cm', 'Amplitude 4 cm'],
+      ['Amplitude of 3 cm', 'Span 6 cm'],
+      ['Four cycles in 12 m', 'Wavelength 3 m'],
+    ],
     investigations: [
       {
         id: 'wave-watch-height', title: 'Read a crest',
@@ -507,6 +581,18 @@ const courses: Expedition[] = [
     question: 'How tall should a canopy be to reach the bench?',
     category: 'Math', subject: 'Algebra',
     standard: 'CCSS HSF-LE.A.1, HSF-IF.B.6', model: 'sun-shadow', icon: '☀',
+    matchPairs: [
+      ['Height 2 m, rate 1.5', 'Shadow 3 m'],
+      ['Height 5 m, rate 2', 'Shadow 10 m'],
+      ['Height 8 m, rate 0.5', 'Shadow 4 m'],
+      ['Height 4 m, rate 1.5', 'Shadow 6 m'],
+      ['Height 2 m, rate 1', 'Shadow 2 m'],
+      ['Height 6 m, rate 2', 'Shadow 12 m'],
+      ['Height 3 m, rate 3', 'Shadow 9 m'],
+      ['Height 4 m, rate 2', 'Shadow 8 m'],
+      ['Height 10 m, rate 0.5', 'Shadow 5 m'],
+      ['Height 5 m, rate 3', 'Shadow 15 m'],
+    ],
     investigations: [
       {
         id: 'shade-design-scale', title: 'Stretch the shadow',
@@ -566,6 +652,18 @@ const courses: Expedition[] = [
     question: 'Can you measure a tower without climbing it?',
     category: 'Math', subject: 'Trigonometry',
     standard: 'CCSS HSG-SRT.C.6–8', model: 'sun-shadow', icon: '△',
+    matchPairs: [
+      ['tan 30°', 'About 0.577'],
+      ['tan 45°', 'Exactly 1'],
+      ['tan 60°', 'About 1.732'],
+      ['Find tower height', 'Shadow × tan θ'],
+      ['Find shadow length', 'Height ÷ tan θ'],
+      ['Find sun angle', 'arctan(height / shadow)'],
+      ['Opposite side', 'Vertical post'],
+      ['Adjacent leg', 'Horizontal shadow'],
+      ['Similar triangles', 'Equal corresponding angles'],
+      ['Sun rises higher', 'Shadow gets shorter'],
+    ],
     investigations: [
       {
         id: 'sun-survey-similar', title: 'Borrow a triangle',
@@ -625,6 +723,18 @@ const courses: Expedition[] = [
     question: 'Can a slower rhythm travel at the same speed?',
     category: 'Science', subject: 'Wave physics',
     standard: 'NGSS HS-PS4-1', model: 'wave-string', icon: '∿',
+    matchPairs: [
+      ['2 Hz', 'Period 0.5 s'],
+      ['4 Hz', 'Period 0.25 s'],
+      ['5 Hz', 'Period 0.2 s'],
+      ['8 Hz', 'Period 0.125 s'],
+      ['10 Hz', 'Period 0.1 s'],
+      ['3 Hz with 4 m spacing', '12 m/s'],
+      ['4 Hz with 5 m spacing', '20 m/s'],
+      ['6 Hz with 5 m spacing', '30 m/s'],
+      ['7 Hz with 3 m spacing', '21 m/s'],
+      ['2 Hz with 3 m spacing', '6 m/s'],
+    ],
     investigations: [
       {
         id: 'signal-studio-period', title: 'Time a cycle',
@@ -684,6 +794,18 @@ const courses: Expedition[] = [
     question: 'Where will a crosswind take your balloon?',
     category: 'Math', subject: 'Vectors',
     standard: 'CCSS HSN-VM.B.4–5', model: 'vector-path', icon: '↗',
+    matchPairs: [
+      ['3 east, 4 north', 'Net length 5'],
+      ['5 east, 12 north', 'Net length 13'],
+      ['8 east, 15 north', 'Net length 17'],
+      ['6 east, 8 north', 'Net length 10'],
+      ['7 east, 4 west', '3 east'],
+      ['5 east, 7 west', '2 west'],
+      ['Equal opposite legs', 'Zero displacement'],
+      ['East component', 'Length × cosine'],
+      ['North component', 'Length × sine'],
+      ['90° from east toward north', 'Due north'],
+    ],
     investigations: [
       {
         id: 'vector-trails-components', title: 'Plot the route',
@@ -743,6 +865,18 @@ const courses: Expedition[] = [
     question: 'Can a constant force act while doing zero work?',
     category: 'Science', subject: 'Mechanics',
     standard: 'Introductory mechanics · scalar products and work', model: 'vector-path', icon: '⊥',
+    matchPairs: [
+      ['2 N along 3 m', '6 J'],
+      ['5 N opposing 2 m', '−10 J'],
+      ['4 N at 60° over 4 m', '8 J'],
+      ['6 N at 120° over 2 m', '−6 J'],
+      ['Force perpendicular to travel', '0 J'],
+      ['3 N along 4 m', '12 J'],
+      ['5 N opposing 5 m', '−25 J'],
+      ['2 N at 60° over 5 m', '5 J'],
+      ['4 N at 120° over 4 m', '−8 J'],
+      ['5 N along 3 m', '15 J'],
+    ],
     investigations: [
       {
         id: 'vector-work-product', title: 'Measure alignment',
