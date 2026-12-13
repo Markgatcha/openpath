@@ -507,7 +507,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
           </div>
 
           {/* Canvas toolbar */}
-          <div className={cn('absolute left-3 top-3 flex gap-2', webglError && 'hidden')}>
+          <div className={cn('absolute inset-x-3 top-3 flex flex-wrap gap-2', webglError && 'hidden')}>
             {!model.staticScene && (
               <ToolbarButton
                 label={paused ? 'Resume simulation (Space)' : 'Pause simulation (Space)'}
@@ -553,9 +553,11 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
             </div>
           )}
 
-          <p className="pointer-events-none absolute bottom-2 left-3 text-[11px] text-slate-400">
-            Drag to orbit · right-drag to pan · scroll to zoom · Space to pause
-          </p>
+          {!webglError && (
+            <p className="pointer-events-none absolute bottom-2 inset-x-3 text-[11px] text-slate-400">
+              Drag to orbit · right-drag to pan · scroll to zoom{!model.staticScene && ' · Space to pause'}
+            </p>
+          )}
         </div>
 
         <AnimatePresence>

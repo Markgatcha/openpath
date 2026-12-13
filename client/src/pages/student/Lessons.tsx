@@ -246,7 +246,7 @@ export function Lessons() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="@container flex flex-col gap-6 rounded-3xl bg-slate-50/95 p-3 sm:p-5 dark:bg-ink-950/95">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2.5 font-display text-2xl font-extrabold text-slate-900 dark:text-white">
           <BookOpen className="text-brand-500" /> Explore lessons
@@ -274,8 +274,8 @@ export function Lessons() {
       )}
 
       <section aria-label="Find a lesson" className="flex flex-col gap-3">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-[minmax(0,1fr)_12rem_11rem]">
-          <div className="relative col-span-2 md:col-span-1">
+        <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-[minmax(0,1fr)_11rem_10rem]">
+          <div className="relative col-span-2 @2xl:col-span-1">
             <Search size={16} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input
               type="search"
@@ -331,7 +331,7 @@ export function Lessons() {
           <h2 id="lab-heading" className="mb-3 flex items-center gap-2 font-display text-lg font-bold text-slate-900 dark:text-white">
             <Sparkles size={18} className="text-brand-500" /> Try a 5-minute lab
           </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @3xl:grid-cols-4">
             {[...featured.values()].map(({ track, lesson }) => {
               const pack = findPack(track.packId)!
               const art = labArt[pack.modelId!]
@@ -340,11 +340,11 @@ export function Lessons() {
                   key={track.id}
                   to={`/student/lessons/${lesson.id}`}
                   className={cn(
-                    'group relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-white shadow-sm focus-visible:ring-4 focus-visible:ring-brand-400 xl:flex-col xl:items-start',
+                    'group relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-white shadow-sm focus-visible:ring-4 focus-visible:ring-brand-400 @3xl:flex-col @3xl:items-start',
                     art.background,
                   )}
                 >
-                  <img src={art.src} alt="" className="h-20 w-24 shrink-0 object-contain drop-shadow-lg motion-safe:transition-transform motion-safe:group-hover:scale-105 xl:h-24 xl:w-full" />
+                  <img src={art.src} alt="" className="h-20 w-20 shrink-0 object-contain drop-shadow-lg motion-safe:transition-transform motion-safe:group-hover:scale-105 @3xl:h-24 @3xl:w-full" />
                   <div className="flex flex-1 flex-col gap-1">
                     <span className="text-xs font-semibold text-white/85">{track.title}</span>
                     <span className="font-display text-base font-bold leading-snug">{pack.description}</span>
@@ -444,7 +444,7 @@ export function Lessons() {
                 {/* Track Header */}
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex min-w-0 basis-full items-start gap-3.5 lg:flex-1">
+                    <div className="flex min-w-0 basis-full items-start gap-3.5 @3xl:flex-1">
                       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-slate-100 text-2xl dark:bg-white/10">
                         {icon}
                       </span>
@@ -470,7 +470,7 @@ export function Lessons() {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {nextLessonInTrack && (
                         <Link
                           to={`/student/lessons/${nextLessonInTrack.id}`}
