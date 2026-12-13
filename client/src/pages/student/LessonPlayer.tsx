@@ -313,7 +313,7 @@ function LessonPlayerBody({ data }: { data: LessonDetailDTO }) {
   if (!currentStep) return null
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 rounded-3xl bg-slate-50 px-2 py-4 sm:p-5 dark:bg-ink-950">
       {/* Screen-reader live region */}
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
@@ -491,7 +491,7 @@ function LessonPlayerBody({ data }: { data: LessonDetailDTO }) {
           )}
         </div>
 
-        <span className="hidden text-xs text-slate-400 sm:inline">
+        <span className="hidden text-xs text-slate-600 sm:inline dark:text-slate-400">
           Tip: Alt + ← / → switches steps · Track license: {track.license}
         </span>
 

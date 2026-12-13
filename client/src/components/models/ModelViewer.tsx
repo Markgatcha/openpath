@@ -592,7 +592,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
       </div>
 
       {/* Controls panel */}
-      <aside className="card flex flex-col gap-4 p-5" aria-label="Model controls">
+      <aside className="card flex flex-col gap-4 p-4 sm:p-5 dark:bg-ink-900" aria-label="Model controls">
         <div>
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             {model.title}
@@ -664,7 +664,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
           >
             {readouts.map((item) => (
               <div key={item.label} className="flex flex-col">
-                <dt className="text-slate-500 dark:text-slate-400">{item.label}</dt>
+                <dt className="text-slate-600 dark:text-slate-300">{item.label}</dt>
                 <dd className="font-mono font-semibold text-slate-900 dark:text-white">
                   {item.value}
                 </dd>

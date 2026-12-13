@@ -62,8 +62,8 @@ export function ParamControl({
   }
   const text = def.format ? def.format(value) : `${value}${def.unit ?? ''}`
   return (
-    <label className={cn('block', disabled && 'opacity-60')}>
-      <span className="label flex justify-between">
+    <label className="block">
+      <span className="label flex justify-between gap-2 text-slate-600 dark:text-slate-300">
         {def.label}
         <span className="font-mono normal-case text-slate-700 dark:text-slate-200">{text}</span>
       </span>
@@ -76,7 +76,7 @@ export function ParamControl({
         value={value}
         aria-valuetext={text}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="w-full accent-brand-500"
+        className="w-full accent-brand-500 disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
   )
