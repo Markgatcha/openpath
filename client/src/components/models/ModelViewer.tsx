@@ -237,7 +237,10 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
       invalidateRef.current()
       renderer.setSize(clientWidth, clientHeight, false)
       camera.aspect = clientWidth / clientHeight
-      if (model.staticScene) camera.zoom = Math.min(1, camera.aspect)
+      if (model.staticScene) {
+        camera.zoom = Math.min(1, camera.aspect)
+        controls.zoom0 = camera.zoom
+      }
       camera.updateProjectionMatrix()
     }
     resize()
