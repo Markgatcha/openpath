@@ -162,8 +162,8 @@ const courses: Expedition[] = [
       ['One of six', '1/6'],
       ['Five of eight', '5/8'],
       ['All four pieces', '4/4'],
-      ['Two of eight', '2/8'],
-      ['Three of six', '3/6'],
+      ['Three of eight', '3/8'],
+      ['Five of six', '5/6'],
       ['One of three', '1/3'],
       ['One of four', '1/4'],
     ],
@@ -236,7 +236,7 @@ const courses: Expedition[] = [
       ['3/6 − 2/6', '1/6'],
       ['1/4 + 2/4', '3/4'],
       ['4/5 − 2/5', '2/5'],
-      ['1/12 + 1/12', '2/12'],
+      ['1/12 + 4/12', '5/12'],
     ],
     investigations: [
       {
