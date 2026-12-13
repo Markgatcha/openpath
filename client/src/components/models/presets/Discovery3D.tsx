@@ -121,7 +121,6 @@ const yard = experiment({
       }
     }
     group.add(blocks)
-    group.scale.setScalar(Math.min(2, 6 / Math.max(width, depth, layers)))
   },
 })
 
@@ -187,8 +186,9 @@ const wave = experiment({
 
 const sun = experiment({
   id: 'sun-shadow',
-  camera: [0, 3, 14],
-  params: [slider('height', 'Height', 2, 1, 6, ' m'), slider('angle', 'Sun angle', 45, 15, 75, '°', 5)],
+  // Frame the longest shadow (6 m post at 30°) at the same scale as the shortest.
+  camera: [0, 3, 17],
+  params: [slider('height', 'Height', 2, 1, 6, ' m'), slider('angle', 'Sun angle', 45, 30, 75, '°', 5)],
   measure({ height, angle }) {
     const tangent = Math.tan(radians(angle))
     return [
@@ -207,7 +207,6 @@ const sun = experiment({
     const ray = bar(group, Math.hypot(height, shadow), 0.055, 0.055, amber, 0, 0)
     ray.rotation.z = -radians(angle)
     solid(group, new THREE.SphereGeometry(0.32), amber, left - Math.cos(radians(angle)), -bottom + Math.sin(radians(angle)))
-    group.scale.setScalar(9 / (Math.max(shadow, height) + 2))
   },
 })
 
