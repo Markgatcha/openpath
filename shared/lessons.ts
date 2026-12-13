@@ -37,7 +37,7 @@ export const MASTERY_LEVELS = [
 export const MasteryLevelSchema = z.enum(MASTERY_LEVELS)
 export type MasteryLevel = z.infer<typeof MasteryLevelSchema>
 
-export const GRADE_BANDS = ['MS', 'HS', 'College-Intro', 'All-Ages'] as const
+export const GRADE_BANDS = ['Elementary', 'MS', 'HS', 'College-Intro', 'All-Ages'] as const
 export const GradeBandSchema = z.enum(GRADE_BANDS)
 export type GradeBand = z.infer<typeof GradeBandSchema>
 

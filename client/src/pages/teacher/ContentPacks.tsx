@@ -78,8 +78,7 @@ export function ContentPacks() {
             Content packs ({allPacks.length})
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            {allPacks.length} curriculum-aligned multi-tier packs (Easy, Medium, Hard) cloned straight into your
-            library as editable drafts, paired with interactive 2D &amp; 3D Model Lab simulations and guided lessons.
+            Add a pack to save its quizzes as editable drafts. Publish them when your class is ready.
           </p>
         </div>
 
@@ -99,7 +98,7 @@ export function ContentPacks() {
         <EmptyState
           icon="📦"
           title="No packs match that filter"
-          description="Try choosing All disciplines to browse the full 16-pack catalog."
+          description="Choose All disciplines to browse the full catalog."
         />
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
@@ -116,7 +115,7 @@ export function ContentPacks() {
                     </h2>
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {subjectEmoji(pack.subject)} {pack.subject} · {pack.quizzes.length} quizzes
+                    {subjectEmoji(pack.subject)} {pack.subject} · {pack.quizzes.length} {pack.quizzes.length === 1 ? 'quiz' : 'quizzes'}
                     {pack.standards ? ` · ${pack.standards}` : ''}
                   </p>
                 </div>

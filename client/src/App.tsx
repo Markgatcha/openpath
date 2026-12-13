@@ -84,6 +84,8 @@ function RequireAuth({ role }: { role?: Role }) {
           : '/parent'
     return <Navigate to={home} replace />
   }
+  // Role routes sit inside the authenticated layout and only add the role check.
+  if (role) return <Outlet />
   return (
     <AppLayout>
       <Outlet />

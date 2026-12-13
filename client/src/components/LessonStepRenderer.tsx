@@ -876,7 +876,7 @@ function PredictObserveExplainView({
       <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/[0.02]">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-300">
-            Step 1 · Commit to a prediction
+            Step 1 · What do you think will happen?
           </span>
           {predictionLocked && (
             <Chip color="emerald">
@@ -921,35 +921,19 @@ function PredictObserveExplainView({
         </div>
 
         {!predictionLocked && (
-          <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Locking your prediction unlocks the interactive simulation.
+              Pick your best guess. You can learn from either result.
             </span>
             <Button disabled={selectedPrediction === null} onClick={lockPrediction}>
-              <Lock size={14} /> Lock prediction &amp; unlock lab
+              Test my prediction <ArrowRight size={14} />
             </Button>
           </div>
         )}
       </section>
 
       {/* Stage 2: Observe / Manipulate */}
-      {!predictionLocked ? (
-        <div
-          className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-100/60 px-6 py-12 text-center dark:border-white/15 dark:bg-white/[0.02]"
-          aria-live="polite"
-        >
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-500/15 text-brand-500">
-            <Lock size={22} />
-          </span>
-          <h4 className="font-display text-base font-bold text-slate-800 dark:text-white">
-            Interactive Lab Locked Until You Predict
-          </h4>
-          <p className="max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-            Research shows making an explicit prediction before testing boosts conceptual transfer.
-            Pick an option above and click <strong>Lock prediction</strong> to run the simulation.
-          </p>
-        </div>
-      ) : (
+      {predictionLocked && (
         <section className="flex flex-col gap-3 rounded-2xl border border-cyan-500/30 bg-cyan-500/[0.04] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold uppercase tracking-wide text-cyan-600 dark:text-cyan-300">
@@ -1015,7 +999,7 @@ function PredictObserveExplainView({
       {predictionLocked && observeDone && (
         <section className="flex flex-col gap-3 rounded-2xl border border-brand-500/30 bg-brand-500/[0.04] p-4">
           <span className="text-xs font-bold uppercase tracking-wide text-brand-600 dark:text-brand-300">
-            Step 3 · Explain &amp; reconcile
+            Step 3 · Explain what happened
           </span>
           <p className="font-display text-base font-bold text-slate-900 dark:text-white">
             {step.explainPrompt}
@@ -1057,7 +1041,7 @@ function PredictObserveExplainView({
               className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-500/10 p-3.5 text-sm text-amber-800 dark:border-amber-500/40 dark:text-amber-200"
             >
               <p>
-                Re-check what changed in the simulation readouts above and try another explanation.
+                Look at the numbers above. What changed? Try another explanation.
               </p>
               {explainAttempts >= 2 && (
                 <button
@@ -1069,7 +1053,7 @@ function PredictObserveExplainView({
                   }}
                   className="self-start text-xs font-semibold underline"
                 >
-                  Show reconciliation &amp; continue
+                  Show me why
                 </button>
               )}
             </div>
@@ -1085,7 +1069,7 @@ function PredictObserveExplainView({
                 <p className="mb-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                   {selectedPrediction === step.correctPredictionIndex
                     ? '✓ Your initial prediction matched the simulation!'
-                    : `Prediction reflection: you predicted “${step.predictionChoices[selectedPrediction]}” — noticing why the lab behaved differently strengthens intuition.`}
+                    : `You picked “${step.predictionChoices[selectedPrediction]}”. What surprised you?`}
                 </p>
               )}
               <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">
@@ -1458,16 +1442,15 @@ function SynthesisView({
           <div>
             <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
               {totalEnrolled > 0
-                ? `${totalEnrolled} spaced-repetition card${totalEnrolled === 1 ? '' : 's'} enrolled in FSRS`
+                ? `${totalEnrolled} flashcard${totalEnrolled === 1 ? '' : 's'} saved for review`
                 : step.flashcardEnroll.autoEnroll
-                  ? 'Flashcards synced to your spaced-repetition queue'
+                  ? 'Flashcards saved for review'
                   : 'Flashcards ready for practice'}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Schedule mode:{' '}
               {step.flashcardEnroll.interleave
-                ? 'Interleaved across related concepts'
-                : 'Blocked focus deck for targeted retention'}
+                ? 'Practice these cards with related topics.'
+                : 'Practice these cards together.'}
             </p>
           </div>
         </div>

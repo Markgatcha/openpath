@@ -612,12 +612,22 @@ export function deckFromCards(
 }
 
 /**
- * Assemble a Speed Match deck dynamically from any of the 16 Content Packs,
+ * Assemble a Speed Match deck dynamically from a content pack,
  * blending any curated `MATCH_DECKS` entries for that pack with pairs
  * extracted from the pack's Easy/Medium/Hard quizzes so every pack supports
  * both 4×4 (8 pairs) and 5×4 (10 pairs) grids.
  */
 export function deckFromPack(pack: ContentPack): MatchDeck {
+  if (pack.matchPairs) {
+    return {
+      id: `pack:${pack.id}`,
+      name: pack.name,
+      subject: pack.subject,
+      icon: pack.icon,
+      packId: pack.id,
+      pairs: textPairs(pack.id, pack.matchPairs),
+    }
+  }
   const curated = MATCH_DECKS.find((d) => d.packId === pack.id)
   const seenMatches = new Set<string>()
   const pairs: MatchPair[] = []
@@ -2667,5 +2677,4 @@ export const SCOUT_2D_PROMPTS: readonly Scout2dPrompt[] = [
     explanation: 'Adding component-wise yields R = (6, 6), whose magnitude is √(6² + 6²) ≈ 8.49.',
   },
 ]
-
 

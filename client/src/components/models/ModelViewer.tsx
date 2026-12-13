@@ -99,15 +99,15 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
   )
 
   const paramsRef = useRef<Params>(initialMerged)
-  const pausedRef = useRef(false)
-  const autoRotateRef = useRef(!reducedMotion)
+  const pausedRef = useRef(Boolean(model.staticScene))
+  const autoRotateRef = useRef(!model.staticScene && !reducedMotion)
   const controlsRef = useRef<OrbitControls | null>(null)
   const instanceRef = useRef<SceneInstance | null>(null)
   const elapsedRef = useRef(0)
 
   const [params, setParams] = useState<Params>(initialMerged)
-  const [paused, setPaused] = useState(false)
-  const [autoRotate, setAutoRotate] = useState(!reducedMotion)
+  const [paused, setPaused] = useState(Boolean(model.staticScene))
+  const [autoRotate, setAutoRotate] = useState(!model.staticScene && !reducedMotion)
   const [hotspots, setHotspots] = useState<Hotspot[]>([])
   const [active, setActive] = useState<Hotspot | null>(null)
   const [readouts, setReadouts] = useState<Readout[]>([])
@@ -166,6 +166,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
       queueMicrotask(() => setWebglError(true))
       return
     }
+    setWebglError(false)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatioCap))
     renderer.domElement.className = 'block h-full w-full outline-none'
     renderer.domElement.tabIndex = 0
@@ -227,7 +228,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
     setHotspots(instance.hotspots)
     setHasHudPlot(Boolean(instance.hudPlot))
     setHasStep(Boolean(instance.step))
-    setReadouts(instance.readouts ? instance.readouts(paramsRef.current) : [])
+    if (!model.measure) setReadouts(instance.readouts ? instance.readouts(paramsRef.current) : [])
     setMetrics(instance.metrics ? instance.metrics(paramsRef.current) : {})
 
     const resize = () => {
@@ -236,6 +237,10 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
       invalidateRef.current()
       renderer.setSize(clientWidth, clientHeight, false)
       camera.aspect = clientWidth / clientHeight
+      if (model.staticScene) {
+        camera.zoom = Math.min(1, camera.aspect)
+        controls.zoom0 = camera.zoom
+      }
       camera.updateProjectionMatrix()
     }
     resize()
@@ -335,8 +340,16 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
     }
   }, [model, profile])
 
-  // Readouts & challenge metrics poll (cheap, a few Hz — the canvas itself never re-renders React).
   useEffect(() => {
+    if (!model.measure) return
+    const results = model.measure(params)
+    setReadouts(results)
+    onReadoutSnapshotRef.current?.(results, params)
+  }, [model, params])
+
+  // Animated readouts and challenge metrics poll a few times per second.
+  useEffect(() => {
+    if (model.measure) return
     const id = window.setInterval(() => {
       const instance = instanceRef.current
       if (!instance) return
@@ -356,7 +369,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (isTypingTarget(event.target)) return
-      if (event.code === 'Space' && !(event.target instanceof HTMLButtonElement)) {
+      if (!model.staticScene && event.code === 'Space' && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault()
         togglePause()
       } else if (event.key === 'Escape') {
@@ -372,7 +385,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [hotspots, selectHotspot])
+  }, [hotspots, selectHotspot, model.staticScene])
 
   const effectiveAutoRotate = !reducedMotion && autoRotate
 
@@ -444,7 +457,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
     <div
       className={cn(
         'grid gap-4',
-        isCompact ? 'lg:grid-cols-[1fr_280px]' : 'lg:grid-cols-[1fr_310px]',
+        isCompact ? 'xl:grid-cols-[minmax(0,1fr)_280px]' : 'lg:grid-cols-[minmax(0,1fr)_310px]',
       )}
     >
       <div className="relative">
@@ -457,7 +470,9 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
         >
           {webglError && (
             <div className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-slate-300">
-              WebGL isn’t available in this browser, so the 3D model can’t render.
+              {model.measure
+                ? 'Use the controls and live measurements to explore this model in text. Your browser cannot show the 3D view.'
+                : 'WebGL isn’t available in this browser, so the 3D model can’t render.'}
             </div>
           )}
           {/* Hotspot pins (positioned imperatively by the render loop). */}
@@ -492,13 +507,15 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
           </div>
 
           {/* Canvas toolbar */}
-          <div className="absolute left-3 top-3 flex gap-2">
-            <ToolbarButton
-              label={paused ? 'Resume simulation (Space)' : 'Pause simulation (Space)'}
-              onClick={togglePause}
-            >
-              {paused ? <Play size={15} /> : <Pause size={15} />}
-            </ToolbarButton>
+          <div className={cn('absolute inset-x-3 top-3 flex flex-wrap gap-2', webglError && 'hidden')}>
+            {!model.staticScene && (
+              <ToolbarButton
+                label={paused ? 'Resume simulation (Space)' : 'Pause simulation (Space)'}
+                onClick={togglePause}
+              >
+                {paused ? <Play size={15} /> : <Pause size={15} />}
+              </ToolbarButton>
+            )}
             {hasStep && (
               <>
                 <ToolbarButton label="Step backward" onClick={() => stepScene(-1)}>
@@ -536,9 +553,11 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
             </div>
           )}
 
-          <p className="pointer-events-none absolute bottom-2 left-3 text-[11px] text-slate-400">
-            Drag to orbit · right-drag to pan · scroll to zoom · Space to pause
-          </p>
+          {!webglError && (
+            <p className="pointer-events-none absolute bottom-2 inset-x-3 text-[11px] text-slate-400">
+              Drag to orbit · right-drag to pan · scroll to zoom{!model.staticScene && ' · Space to pause'}
+            </p>
+          )}
         </div>
 
         <AnimatePresence>
@@ -573,7 +592,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
       </div>
 
       {/* Controls panel */}
-      <aside className="card flex flex-col gap-4 p-5" aria-label="Model controls">
+      <aside className="card flex flex-col gap-4 p-4 sm:p-5 dark:bg-ink-900" aria-label="Model controls">
         <div>
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             {model.title}
@@ -631,7 +650,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
         {model.params.map((def) => (
           <ParamControl
             key={def.id}
-            def={def}
+            def={def.kind === 'slider' && def.maxFrom ? { ...def, max: params[def.maxFrom] } : def}
             value={params[def.id]}
             disabled={isParamLocked(def.id, config.lockedParams, phaseLocked)}
             onChange={(value) => setParam(def.id, value)}
@@ -645,7 +664,7 @@ export function ModelViewer({ model, ...directConfig }: ModelViewerProps) {
           >
             {readouts.map((item) => (
               <div key={item.label} className="flex flex-col">
-                <dt className="text-slate-500 dark:text-slate-400">{item.label}</dt>
+                <dt className="text-slate-600 dark:text-slate-300">{item.label}</dt>
                 <dd className="font-mono font-semibold text-slate-900 dark:text-white">
                   {item.value}
                 </dd>

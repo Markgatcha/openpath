@@ -19,16 +19,32 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { api } from '@/lib/api'
-import { Card, Chip, EmptyState, Input, ProgressBar, Spinner } from '@/components/ui'
+import { Card, Chip, EmptyState, Input, ProgressBar, Select, Spinner } from '@/components/ui'
 import { usePrefersReducedMotion } from '@/lib/a11y'
 import { cn, subjectEmoji } from '@/lib/utils'
 import { findPack, SUBJECT_GROUPS } from '@shared/packs'
-import type { GradeBand, MasteryLevel } from '@shared/lessons'
+import { GRADE_BANDS, type GradeBand, type MasteryLevel } from '@shared/lessons'
 import type { CurriculumTrackDTO, LessonSummaryDTO } from '@shared/types'
+import wheel from '@/assets/labs/share-wheel.png'
+import yard from '@/assets/labs/cube-yard.png'
+import beam from '@/assets/labs/balance-beam.png'
+import wave from '@/assets/labs/wave-string.png'
+import shadow from '@/assets/labs/sun-shadow.png'
+import vectors from '@/assets/labs/vector-path.png'
+
+const labArt: Record<string, { src: string; background: string }> = {
+  'share-wheel': { src: wheel, background: 'from-indigo-700 to-violet-950' },
+  'cube-yard': { src: yard, background: 'from-blue-800 to-indigo-950' },
+  'balance-beam': { src: beam, background: 'from-teal-700 to-cyan-950' },
+  'wave-string': { src: wave, background: 'from-cyan-800 to-slate-950' },
+  'sun-shadow': { src: shadow, background: 'from-sky-700 to-blue-950' },
+  'vector-path': { src: vectors, background: 'from-fuchsia-900 to-indigo-950' },
+}
 
 const GRADE_BAND_LABELS: Record<GradeBand, string> = {
-  MS: 'Middle School',
-  HS: 'High School',
+  Elementary: 'Grades 3–5',
+  MS: 'Grades 6–8',
+  HS: 'Grades 9–12',
   'College-Intro': 'College Intro',
   'All-Ages': 'All Ages',
 }
@@ -53,7 +69,6 @@ const VISUAL_BADGE_LABEL: Record<LessonSummaryDTO['visualKind'], string | null> 
 
 interface ResumePick {
   track: CurriculumTrackDTO
-  unitTitle: string
   lesson: LessonSummaryDTO
   inProgress: boolean
 }
@@ -64,7 +79,7 @@ function findResumeLesson(tracks: CurriculumTrackDTO[]): ResumePick | null {
     for (const unit of track.units) {
       for (const lesson of unit.lessons) {
         if (!lesson.completed && lesson.masteryLevel !== 'unstarted') {
-          return { track, unitTitle: unit.title, lesson, inProgress: true }
+          return { track, lesson, inProgress: true }
         }
       }
     }
@@ -75,7 +90,7 @@ function findResumeLesson(tracks: CurriculumTrackDTO[]): ResumePick | null {
     for (const unit of track.units) {
       for (const lesson of unit.lessons) {
         if (!lesson.completed && lesson.unlocked) {
-          return { track, unitTitle: unit.title, lesson, inProgress: false }
+          return { track, lesson, inProgress: false }
         }
       }
     }
@@ -85,7 +100,7 @@ function findResumeLesson(tracks: CurriculumTrackDTO[]): ResumePick | null {
     for (const unit of track.units) {
       for (const lesson of unit.lessons) {
         if (!lesson.completed && lesson.unlocked) {
-          return { track, unitTitle: unit.title, lesson, inProgress: false }
+          return { track, lesson, inProgress: false }
         }
       }
     }
@@ -97,7 +112,6 @@ function findResumeLesson(tracks: CurriculumTrackDTO[]): ResumePick | null {
   if (firstTrack && firstUnit && firstLesson) {
     return {
       track: firstTrack,
-      unitTitle: firstUnit.title,
       lesson: firstLesson,
       inProgress: false,
     }
@@ -118,11 +132,13 @@ function MasteryPill({ level }: { level: MasteryLevel }) {
 export function Lessons() {
   const reducedMotion = usePrefersReducedMotion()
   const [searchParams, setSearchParams] = useSearchParams()
-  const initialCategory = searchParams.get('category') ?? 'All'
+  const category = searchParams.get('category') || 'All'
+  const level = searchParams.get('level') ?? ''
+  const minutes = searchParams.get('minutes') ?? ''
+  const search = searchParams.get('q') ?? ''
+  const onlyLabs = searchParams.get('labs') === '3d'
   const focusedTrackParam = searchParams.get('track') ?? ''
 
-  const [category, setCategory] = useState<string>(initialCategory)
-  const [search, setSearch] = useState('')
   const [expandedTracks, setExpandedTracks] = useState<Set<string>>(() =>
     focusedTrackParam ? new Set([focusedTrackParam]) : new Set(),
   )
@@ -173,48 +189,51 @@ export function Lessons() {
     return map
   }, [tracks])
 
-  const resumePick = useMemo(() => findResumeLesson(tracks), [tracks])
-
   const filteredTracks = useMemo(() => {
     const term = search.trim().toLowerCase()
-    return tracks.filter((track) => {
-      const matchesCat =
-        category === 'All' || track.category.toLowerCase() === category.toLowerCase()
-      if (!matchesCat) return false
-      if (!term) return true
-      return (
-        track.title.toLowerCase().includes(term) ||
-        track.subject.toLowerCase().includes(term) ||
-        track.sourceAttribution.toLowerCase().includes(term) ||
-        track.units.some(
-          (unit) =>
-            unit.title.toLowerCase().includes(term) ||
-            unit.anchoringPhenomenon.toLowerCase().includes(term) ||
-            unit.lessons.some(
-              (lesson) =>
-                lesson.title.toLowerCase().includes(term) ||
-                lesson.summary.toLowerCase().includes(term),
-            ),
-        )
-      )
+    const matches = (value: string) => value.toLowerCase().includes(term)
+    return tracks.flatMap((track) => {
+      if (level && track.gradeBand !== level) return []
+      if (category !== 'All' && track.category.toLowerCase() !== category.toLowerCase()) return []
+      const wholeTrack = matches(track.title) || matches(track.subject) || matches(track.sourceAttribution)
+      const units = track.units.flatMap((unit) => {
+        const wholeUnit = wholeTrack || matches(unit.title) || matches(unit.anchoringPhenomenon)
+        const lessons = unit.lessons.filter((lesson) => {
+          if (minutes && lesson.estimatedMinutes > Number(minutes)) return false
+          if (onlyLabs && lesson.visualKind !== 'model-3d') return false
+          return wholeUnit || matches(lesson.title) || matches(lesson.summary)
+        })
+        return lessons.length ? [{ ...unit, lessons }] : []
+      })
+      return units.length ? [{ ...track, units }] : []
     })
-  }, [tracks, category, search])
+  }, [tracks, category, search, level, minutes, onlyLabs])
 
-  const totals = useMemo(() => {
-    let lessonsTotal = 0
-    let lessonsDone = 0
-    for (const track of tracks) {
-      lessonsTotal += track.totalLessons
-      lessonsDone += track.completedLessons
-    }
-    return { lessonsTotal, lessonsDone }
-  }, [tracks])
+  const resumePick = findResumeLesson(filteredTracks)
+  const matches = filteredTracks.reduce(
+    (sum, track) => sum + track.units.reduce((count, unit) => count + unit.lessons.length, 0),
+    0,
+  )
+  const filtered = Boolean(search || minutes || onlyLabs || level || category !== 'All')
+  const featured = new Map<string, ResumePick>()
+  for (const track of filteredTracks) {
+    const modelId = findPack(track.packId)?.modelId
+    if (!modelId || !labArt[modelId]) continue
+    const key = level ? track.id : track.gradeBand
+    const pick = findResumeLesson([track])
+    if (pick && !featured.has(key)) featured.set(key, pick)
+  }
 
-  const pickCategory = (nextCat: string) => {
-    setCategory(nextCat)
+  function changeFilter(name: string, value: string) {
     const next = new URLSearchParams(searchParams)
-    if (nextCat === 'All') next.delete('category')
-    else next.set('category', nextCat)
+    if (value) next.set(name, value)
+    else next.delete(name)
+    setSearchParams(next, { replace: true })
+  }
+
+  function resetFilters() {
+    const next = new URLSearchParams(searchParams)
+    for (const key of ['category', 'level', 'minutes', 'q', 'labs']) next.delete(key)
     setSearchParams(next, { replace: true })
   }
 
@@ -227,112 +246,121 @@ export function Lessons() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2.5 font-display text-2xl font-extrabold text-slate-900 dark:text-white">
-            <BookOpen className="text-brand-500" /> Guided Lessons &amp; Curriculum Tracks
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Interactive 5-step micro-lessons pairing Predict–Observe–Explain labs, worked examples,
-            and FSRS flashcards. Self-learners can explore any track freely.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Chip color="brand">
-            <Compass size={12} /> {tracks.length} tracks
-          </Chip>
-          <Chip color="emerald">
-            <Check size={12} /> {totals.lessonsDone}/{totals.lessonsTotal} lessons done
-          </Chip>
-        </div>
+    <div className="@container flex flex-col gap-6 rounded-3xl bg-slate-50/95 p-3 sm:p-5 dark:bg-ink-950/95">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="flex items-center gap-2.5 font-display text-2xl font-extrabold text-slate-900 dark:text-white">
+          <BookOpen className="text-brand-500" /> Explore lessons
+        </h1>
+        <Link to="/student/flashcards" className="btn-ghost">
+          <Layers size={15} /> Review flashcards
+        </Link>
       </header>
 
-      {/* Resume-where-you-left-off CTA */}
-      {resumePick && (
-        <Card className="border-brand-500/30 bg-gradient-to-br from-brand-500/10 via-violet-500/5 to-cyan-500/10 p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex min-w-0 flex-1 items-start gap-4">
-              <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-brand-500/15 text-2xl">
-                {findPack(resumePick.track.packId)?.icon ?? subjectEmoji(resumePick.track.subject)}
-              </span>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Chip color="brand">
-                    <Sparkles size={11} />
-                    {resumePick.inProgress ? 'Resume where you left off' : 'Recommended next lesson'}
-                  </Chip>
-                  <MasteryPill level={resumePick.lesson.masteryLevel} />
-                </div>
-                <h2 className="mt-2 truncate font-display text-lg font-extrabold text-slate-900 dark:text-white">
-                  {resumePick.lesson.title}
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-                  {resumePick.track.title} · {resumePick.unitTitle} · ~
-                  {resumePick.lesson.estimatedMinutes} min · {resumePick.lesson.stepCount} steps
-                </p>
-              </div>
-            </div>
-            <Link
-              to={`/student/lessons/${resumePick.lesson.id}`}
-              className="btn-primary shrink-0"
-            >
-              <Play size={15} />
-              {resumePick.inProgress ? 'Resume lesson' : 'Start lesson'}
-              <ArrowRight size={15} />
-            </Link>
+      {resumePick && (resumePick.inProgress || resumePick.track.completedLessons > 0) && !resumePick.lesson.completed && (
+        <Card className="flex flex-wrap items-center justify-between gap-4 border-brand-500/30 bg-gradient-to-br from-brand-500/10 to-cyan-500/5 p-5">
+          <div>
+            <p className="text-xs font-bold text-brand-700 dark:text-brand-300">
+              {resumePick.inProgress ? 'Pick up where you left off' : 'Up next'} · {resumePick.track.title}
+            </p>
+            <h2 className="mt-1 font-display text-lg font-bold text-slate-900 dark:text-white">
+              {resumePick.lesson.title}
+            </h2>
           </div>
+          <Link to={`/student/lessons/${resumePick.lesson.id}`} className="btn-primary">
+            {resumePick.inProgress ? 'Resume lesson' : 'Continue'} · {resumePick.lesson.estimatedMinutes} min
+            <ArrowRight size={15} />
+          </Link>
         </Card>
       )}
 
-      {/* Filters */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-60 flex-1">
-            <Search
-              size={15}
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-            />
+      <section aria-label="Find a lesson" className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-[minmax(0,1fr)_11rem_10rem]">
+          <div className="relative col-span-2 @2xl:col-span-1">
+            <Search size={16} aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input
+              type="search"
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search tracks, units, lessons, or phenomena…"
+              onChange={(event) => changeFilter('q', event.target.value)}
+              placeholder="Try fractions, waves or grade 7"
               aria-label="Search lessons and curriculum tracks"
               className="pl-10"
             />
           </div>
-          <Link to="/student/flashcards" className="btn-ghost">
-            <Layers size={15} /> Open Flashcards
-          </Link>
+          <Select aria-label="Level" value={level} onChange={(event) => changeFilter('level', event.target.value)}>
+            <option value="">All levels</option>
+            {GRADE_BANDS.map((band) => <option key={band} value={band}>{GRADE_BAND_LABELS[band]}</option>)}
+          </Select>
+          <Select aria-label="Time per lesson" value={minutes} onChange={(event) => changeFilter('minutes', event.target.value)}>
+            <option value="">Any length</option>
+            {[5, 10, 15, 20].map((n) => <option key={n} value={n}>{n} min or less</option>)}
+          </Select>
         </div>
 
-        <div
-          className="flex flex-wrap gap-1.5"
-          role="tablist"
-          aria-label="Filter curriculum tracks by subject"
-        >
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter lessons by subject and format">
           {(['All', ...SUBJECT_GROUPS] as const).map((group) => {
             const active = category.toLowerCase() === group.toLowerCase()
             return (
               <button
                 key={group}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => pickCategory(group)}
+                aria-pressed={active}
+                onClick={() => changeFilter('category', group === 'All' ? '' : group)}
                 className={cn(
-                  'chip cursor-pointer transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400',
-                  active
-                    ? 'bg-brand-500 text-white shadow-sm'
-                    : 'bg-slate-500/10 text-slate-600 hover:bg-slate-500/20 dark:text-slate-300',
+                  'min-h-9 cursor-pointer rounded-full px-3.5 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-brand-400',
+                  active ? 'bg-brand-600 text-white' : 'bg-slate-500/10 text-slate-700 hover:bg-slate-500/20 dark:text-slate-200',
                 )}
               >
                 {group}
               </button>
             )
           })}
+          <button
+            type="button"
+            aria-pressed={onlyLabs}
+            onClick={() => changeFilter('labs', onlyLabs ? '' : '3d')}
+            className={cn('btn-ghost rounded-full', onlyLabs && 'bg-cyan-100 text-cyan-900 dark:bg-cyan-900 dark:text-cyan-100')}
+          >
+            <Box size={15} /> 3D labs only
+          </button>
+          {filtered && <button type="button" className="btn-ghost" onClick={resetFilters}>Clear filters</button>}
         </div>
+      </section>
+
+      {featured.size > 0 && !search && !focusedTrackParam && (
+        <section aria-labelledby="lab-heading">
+          <h2 id="lab-heading" className="mb-3 flex items-center gap-2 font-display text-lg font-bold text-slate-900 dark:text-white">
+            <Sparkles size={18} className="text-brand-500" /> Try a 5-minute lab
+          </h2>
+          <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @3xl:grid-cols-4">
+            {[...featured.values()].map(({ track, lesson }) => {
+              const pack = findPack(track.packId)!
+              const art = labArt[pack.modelId!]
+              return (
+                <Link
+                  key={track.id}
+                  to={`/student/lessons/${lesson.id}`}
+                  className={cn(
+                    'group relative flex items-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-br p-4 text-white shadow-sm focus-visible:ring-4 focus-visible:ring-brand-400 @3xl:flex-col @3xl:items-start',
+                    art.background,
+                  )}
+                >
+                  <img src={art.src} alt="" className="h-20 w-20 shrink-0 object-contain drop-shadow-lg motion-safe:transition-transform motion-safe:group-hover:scale-105 @3xl:h-24 @3xl:w-full" />
+                  <div className="flex flex-1 flex-col gap-1">
+                    <span className="text-xs font-semibold text-white/85">{track.title}</span>
+                    <span className="font-display text-base font-bold leading-snug">{pack.description}</span>
+                    <span className="mt-auto flex items-center gap-2 pt-2 text-xs font-semibold">
+                      {lesson.completed ? 'Review' : lesson.title} <ArrowRight size={14} aria-hidden />
+                    </span>
+                  </div>
+                </Link>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      <div className="font-display text-lg font-bold text-slate-900 dark:text-white" role="status">
+        {matches} {matches === 1 ? 'lesson' : 'lessons'} in {filteredTracks.length} {filteredTracks.length === 1 ? 'track' : 'tracks'}
       </div>
 
       {/* Curriculum Track Cards */}
@@ -340,14 +368,11 @@ export function Lessons() {
         <EmptyState
           icon="🧭"
           title="No curriculum tracks match that filter"
-          description="Try selecting All subjects or clearing your search query."
+          description="Try another level, a longer lesson or a different topic."
           action={
             <button
               type="button"
-              onClick={() => {
-                setSearch('')
-                pickCategory('All')
-              }}
+              onClick={resetFilters}
               className="btn-ghost"
             >
               Reset filters
@@ -362,6 +387,8 @@ export function Lessons() {
             const progressRatio =
               track.totalLessons > 0 ? track.completedLessons / track.totalLessons : 0
             const progressPct = Math.round(progressRatio * 100)
+            const visibleLessons = track.units.flatMap((unit) => unit.lessons)
+            const partial = visibleLessons.length !== track.totalLessons
             const totalMinutes = track.units.reduce(
               (sum, unit) =>
                 sum + unit.lessons.reduce((uSum, lesson) => uSum + lesson.estimatedMinutes, 0),
@@ -408,18 +435,16 @@ export function Lessons() {
               .filter(Boolean)
 
             const nextLessonInTrack =
-              track.units
-                .flatMap((u) => u.lessons)
-                .find((l) => !l.completed && l.unlocked) ??
-              track.units.flatMap((u) => u.lessons).find((l) => !l.completed) ??
-              track.units[0]?.lessons[0]
+              visibleLessons.find((lesson) => !lesson.completed && lesson.unlocked) ??
+              visibleLessons.find((lesson) => !lesson.completed) ??
+              visibleLessons[0]
 
             return (
               <Card key={track.id} id={`track-${track.id}`} className="overflow-hidden p-5 sm:p-6">
                 {/* Track Header */}
                 <div className="flex flex-col gap-4">
                   <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                    <div className="flex min-w-0 basis-full items-start gap-3.5 @3xl:flex-1">
                       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-slate-100 text-2xl dark:bg-white/10">
                         {icon}
                       </span>
@@ -430,8 +455,7 @@ export function Lessons() {
                           <MasteryPill level={track.masteryLevel} />
                           {track.units.length > 0 && (
                             <span className="text-xs font-medium text-slate-400">
-                              {track.units.length} unit{track.units.length === 1 ? '' : 's'} · ~
-                              {totalMinutes} min total
+                              {visibleLessons.length} {partial ? 'matching ' : ''}lesson{visibleLessons.length === 1 ? '' : 's'} · ~{totalMinutes} min
                             </span>
                           )}
                         </div>
@@ -446,14 +470,14 @@ export function Lessons() {
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {nextLessonInTrack && (
                         <Link
                           to={`/student/lessons/${nextLessonInTrack.id}`}
                           className="btn-primary"
                         >
                           <Play size={14} />
-                          {track.completedLessons > 0 ? 'Continue' : 'Start track'}
+                          {nextLessonInTrack.completed ? 'Review' : partial ? 'Start lesson' : track.completedLessons > 0 ? 'Continue' : 'Start track'}
                         </Link>
                       )}
                       <button
@@ -462,7 +486,7 @@ export function Lessons() {
                         onClick={handleToggle}
                         className="btn-ghost"
                       >
-                        {isExpanded ? 'Hide units' : `Explore ${track.totalLessons} lessons`}
+                        {isExpanded ? 'Hide lessons' : 'Show lessons'}
                         {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
                       </button>
                     </div>
@@ -485,23 +509,16 @@ export function Lessons() {
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between text-xs font-semibold">
                       <span className="text-slate-600 dark:text-slate-300">
-                        {track.completedLessons} of {track.totalLessons} lessons completed
+                        {track.completedLessons} of {track.totalLessons} lessons completed in this track
                       </span>
                       <span className="font-mono text-brand-600 dark:text-brand-300">
                         {progressPct}%
                       </span>
                     </div>
                     <ProgressBar value={progressRatio} />
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
-                      <span>
-                        License: <strong className="text-slate-600 dark:text-slate-300">{track.license}</strong> ·{' '}
-                        {track.sourceAttribution}
-                      </span>
-                      <span>
-                        FSRS mode:{' '}
-                        {track.srsInterleaveDefault ? 'Interleaved mix' : 'Focused blocked deck'}
-                      </span>
-                    </div>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {track.license} · {track.sourceAttribution}
+                    </span>
                   </div>
                 </div>
 
@@ -515,7 +532,7 @@ export function Lessons() {
                       className="overflow-hidden"
                     >
                       <div className="mt-5 flex flex-col gap-4 border-t border-slate-200/80 pt-5 dark:border-white/10">
-                        {track.units.map((unit, uIdx) => {
+                        {track.units.map((unit) => {
                           const unitDone = unit.lessons.filter((l) => l.completed).length
                           return (
                             <div
@@ -524,18 +541,15 @@ export function Lessons() {
                             >
                               <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div>
-                                  <span className="text-[11px] font-bold uppercase tracking-wide text-brand-600 dark:text-brand-300">
-                                    Unit {uIdx + 1}
-                                  </span>
                                   <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                                     {unit.title}
                                   </h3>
                                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                                    Anchoring phenomenon: {unit.anchoringPhenomenon}
+                                    {unit.anchoringPhenomenon}
                                   </p>
                                 </div>
                                 <Chip color={unitDone === unit.lessons.length ? 'emerald' : 'slate'}>
-                                  {unitDone}/{unit.lessons.length} done
+                                  {unitDone}/{unit.lessons.length} {partial ? 'shown lessons ' : ''}done
                                 </Chip>
                               </div>
 
@@ -557,7 +571,7 @@ export function Lessons() {
                                             : 'border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-500/[0.03] dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-brand-400/60',
                                         )}
                                       >
-                                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                                        <div className="flex min-w-0 basis-full items-start gap-3 md:flex-1">
                                           <span
                                             className={cn(
                                               'mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold',
